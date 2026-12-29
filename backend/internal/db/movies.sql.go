@@ -21,6 +21,54 @@ func (q *Queries) DeleteChunks(ctx context.Context, movieID int64) error {
 	return err
 }
 
+const getMovie = `-- name: GetMovie :one
+SELECT id, title, year, genres, directors, actors,
+       description, overview, poster_url, rating, vote_count, popularity,
+       runtime, source_url
+FROM movies
+WHERE id = $1
+`
+
+type GetMovieRow struct {
+	ID          int64    `json:"id"`
+	Title       string   `json:"title"`
+	Year        int32    `json:"year"`
+	Genres      []string `json:"genres"`
+	Directors   []string `json:"directors"`
+	Actors      []string `json:"actors"`
+	Description string   `json:"description"`
+	Overview    string   `json:"overview"`
+	PosterUrl   string   `json:"poster_url"`
+	Rating      float64  `json:"rating"`
+	VoteCount   int32    `json:"vote_count"`
+	Popularity  float64  `json:"popularity"`
+	Runtime     int32    `json:"runtime"`
+	SourceUrl   string   `json:"source_url"`
+}
+
+// Traz todos os dados de um filme, para a página de detalhes.
+func (q *Queries) GetMovie(ctx context.Context, id int64) (GetMovieRow, error) {
+	row := q.db.QueryRow(ctx, getMovie, id)
+	var i GetMovieRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Year,
+		&i.Genres,
+		&i.Directors,
+		&i.Actors,
+		&i.Description,
+		&i.Overview,
+		&i.PosterUrl,
+		&i.Rating,
+		&i.VoteCount,
+		&i.Popularity,
+		&i.Runtime,
+		&i.SourceUrl,
+	)
+	return i, err
+}
+
 const insertChunk = `-- name: InsertChunk :exec
 INSERT INTO chunks (movie_id, position, content, embedding)
 VALUES ($1, $2, $3, $4)
@@ -33,7 +81,7 @@ type InsertChunkParams struct {
 	Embedding pgvector.Vector `json:"embedding"`
 }
 
-// Grava um pedaço do enredo com o vetor dele.
+// Grava um pedaço do texto com o vetor dele.
 func (q *Queries) InsertChunk(ctx context.Context, arg InsertChunkParams) error {
 	_, err := q.db.Exec(ctx, insertChunk,
 		arg.MovieID,
@@ -45,21 +93,30 @@ func (q *Queries) InsertChunk(ctx context.Context, arg InsertChunkParams) error 
 }
 
 const searchMovies = `-- name: SearchMovies :many
-WITH melhores AS (
-    SELECT DISTINCT ON (m.id)
-           m.id, m.title, COALESCE(m.year, 0)::int AS year, m.genres, c.content,
-           (c.embedding <=> $2::vector)::float8 AS distancia
+WITH best AS (
+    SELECT DISTINCT ON (c.movie_id)
+           c.movie_id, c.content,
+           (c.embedding <=> $2::vector)::float8 AS distance
     FROM chunks c
     JOIN movies m ON m.id = c.movie_id
     WHERE ($3::int = 0 OR m.year >= $3::int)
       AND ($4::int = 0 OR m.year <= $4::int)
-      AND ($5::text = '' OR EXISTS (
-            SELECT 1 FROM unnest(m.genres) AS g(nome) WHERE g.nome ILIKE '%' || $5::text || '%'))
-    ORDER BY m.id, distancia
+      AND m.rating >= $5::float8
+      AND ($6::text = '' OR EXISTS (
+            SELECT 1 FROM unnest(m.genres) AS g(name)
+            WHERE g.name ILIKE '%' || $6::text || '%'))
+      AND ($7::text = '' OR EXISTS (
+            SELECT 1 FROM unnest(m.directors || m.actors) AS p(name)
+            WHERE p.name ILIKE '%' || $7::text || '%'))
+    ORDER BY c.movie_id, distance
 )
-SELECT id, title, year, genres, content AS snippet, (1 - distancia)::float8 AS similarity
-FROM melhores
-ORDER BY distancia
+SELECT m.id, m.title, m.year, m.genres, m.directors,
+       m.actors, m.description, m.poster_url, m.rating, m.vote_count,
+       m.popularity, m.runtime, b.content AS snippet,
+       (1 - b.distance)::float8 AS similarity
+FROM best b
+JOIN movies m ON m.id = b.movie_id
+ORDER BY b.distance, m.id
 LIMIT $1
 `
 
@@ -68,19 +125,30 @@ type SearchMoviesParams struct {
 	Embedding  pgvector.Vector `json:"embedding"`
 	YearFrom   int32           `json:"year_from"`
 	YearTo     int32           `json:"year_to"`
+	MinRating  float64         `json:"min_rating"`
 	Genre      string          `json:"genre"`
+	Person     string          `json:"person"`
 }
 
 type SearchMoviesRow struct {
-	ID         int64    `json:"id"`
-	Title      string   `json:"title"`
-	Year       int32    `json:"year"`
-	Genres     []string `json:"genres"`
-	Snippet    string   `json:"snippet"`
-	Similarity float64  `json:"similarity"`
+	ID          int64    `json:"id"`
+	Title       string   `json:"title"`
+	Year        int32    `json:"year"`
+	Genres      []string `json:"genres"`
+	Directors   []string `json:"directors"`
+	Actors      []string `json:"actors"`
+	Description string   `json:"description"`
+	PosterUrl   string   `json:"poster_url"`
+	Rating      float64  `json:"rating"`
+	VoteCount   int32    `json:"vote_count"`
+	Popularity  float64  `json:"popularity"`
+	Runtime     int32    `json:"runtime"`
+	Snippet     string   `json:"snippet"`
+	Similarity  float64  `json:"similarity"`
 }
 
-// Acha os filmes mais próximos da pergunta, com o melhor pedaço de cada um.
+// Acha os filmes mais próximos da pergunta, do mais relevante ao menos.
+// "best" fica só com o pedaço mais próximo de cada filme.
 // Nos filtros, 0 ou texto vazio significa "sem filtro".
 func (q *Queries) SearchMovies(ctx context.Context, arg SearchMoviesParams) ([]SearchMoviesRow, error) {
 	rows, err := q.db.Query(ctx, searchMovies,
@@ -88,7 +156,9 @@ func (q *Queries) SearchMovies(ctx context.Context, arg SearchMoviesParams) ([]S
 		arg.Embedding,
 		arg.YearFrom,
 		arg.YearTo,
+		arg.MinRating,
 		arg.Genre,
+		arg.Person,
 	)
 	if err != nil {
 		return nil, err
@@ -102,6 +172,14 @@ func (q *Queries) SearchMovies(ctx context.Context, arg SearchMoviesParams) ([]S
 			&i.Title,
 			&i.Year,
 			&i.Genres,
+			&i.Directors,
+			&i.Actors,
+			&i.Description,
+			&i.PosterUrl,
+			&i.Rating,
+			&i.VoteCount,
+			&i.Popularity,
+			&i.Runtime,
 			&i.Snippet,
 			&i.Similarity,
 		); err != nil {
@@ -116,20 +194,38 @@ func (q *Queries) SearchMovies(ctx context.Context, arg SearchMoviesParams) ([]S
 }
 
 const upsertMovie = `-- name: UpsertMovie :one
-INSERT INTO movies (external_id, title, year, genres, overview)
-VALUES ($1, $2, $3::int, $4, $5)
+INSERT INTO movies (
+    external_id, title, year, genres, overview, directors, actors, description,
+    poster_url, rating, vote_count, popularity, runtime, source_url
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12, $13, $14
+)
 ON CONFLICT (external_id) DO UPDATE
-SET title = EXCLUDED.title, year = EXCLUDED.year,
-    genres = EXCLUDED.genres, overview = EXCLUDED.overview
+SET title = EXCLUDED.title, year = EXCLUDED.year, genres = EXCLUDED.genres,
+    overview = EXCLUDED.overview, directors = EXCLUDED.directors,
+    actors = EXCLUDED.actors, description = EXCLUDED.description,
+    poster_url = EXCLUDED.poster_url, rating = EXCLUDED.rating,
+    vote_count = EXCLUDED.vote_count, popularity = EXCLUDED.popularity,
+    runtime = EXCLUDED.runtime, source_url = EXCLUDED.source_url
 RETURNING id
 `
 
 type UpsertMovieParams struct {
-	ExternalID string   `json:"external_id"`
-	Title      string   `json:"title"`
-	Year       int32    `json:"year"`
-	Genres     []string `json:"genres"`
-	Overview   string   `json:"overview"`
+	ExternalID  string   `json:"external_id"`
+	Title       string   `json:"title"`
+	Year        int32    `json:"year"`
+	Genres      []string `json:"genres"`
+	Overview    string   `json:"overview"`
+	Directors   []string `json:"directors"`
+	Actors      []string `json:"actors"`
+	Description string   `json:"description"`
+	PosterUrl   string   `json:"poster_url"`
+	Rating      float64  `json:"rating"`
+	VoteCount   int32    `json:"vote_count"`
+	Popularity  float64  `json:"popularity"`
+	Runtime     int32    `json:"runtime"`
+	SourceUrl   string   `json:"source_url"`
 }
 
 // Cria o filme ou atualiza se o external_id já existir. Devolve o id.
@@ -140,6 +236,15 @@ func (q *Queries) UpsertMovie(ctx context.Context, arg UpsertMovieParams) (int64
 		arg.Year,
 		arg.Genres,
 		arg.Overview,
+		arg.Directors,
+		arg.Actors,
+		arg.Description,
+		arg.PosterUrl,
+		arg.Rating,
+		arg.VoteCount,
+		arg.Popularity,
+		arg.Runtime,
+		arg.SourceUrl,
 	)
 	var id int64
 	err := row.Scan(&id)

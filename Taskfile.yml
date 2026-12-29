@@ -1,10 +1,33 @@
 version: "3"
-dotenv: [".env"]
+
+dotenv: [".env"] # carrega o TMDB_TOKEN
 
 tasks:
-  db:new:
-    cmd: tern new -m backend/migrations {{.CLI_ARGS}}
+  up:
+    desc: Start Postgres and Ollama
+    cmd: docker compose up -d
+
+  dev:
+    desc: Run the API
+    dir: backend
+    cmd: go run ./cmd/api
+
   db:migrate:
-    cmd: tern migrate -m backend/migrations -c ./backend/migrations/tern.conf
-  db:rollback:
-    cmd: tern migrate -m backend/migrations -c ./backend/migrations/tern.conf -d -1
+    desc: Apply the migrations
+    dir: backend/migrations
+    cmd: tern migrate
+
+  db:fetch:
+    desc: "Download the movies. E.g. task db:fetch -- -from 2015 -to 2026"
+    dir: backend
+    cmd: go run ./cmd/fetch {{.CLI_ARGS}}
+
+  db:seed:
+    desc: "Seed the database. E.g. task db:seed -- -limit 10"
+    dir: backend
+    cmd: go run ./cmd/seed {{.CLI_ARGS}}
+
+  db:generate:
+    desc: Generate Go code from SQL (sqlc)
+    dir: backend
+    cmd: sqlc generate

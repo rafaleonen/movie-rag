@@ -5,7 +5,6 @@
 package db
 
 import (
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/pgvector/pgvector-go"
 )
 
@@ -18,10 +17,19 @@ type Chunk struct {
 }
 
 type Movie struct {
-	ID         int64       `json:"id"`
-	ExternalID string      `json:"external_id"`
-	Title      string      `json:"title"`
-	Year       pgtype.Int4 `json:"year"`
-	Genres     []string    `json:"genres"`
-	Overview   string      `json:"overview"`
+	ID          int64    `json:"id"`
+	ExternalID  string   `json:"external_id"`
+	Title       string   `json:"title"`
+	Year        int32    `json:"year"`
+	Genres      []string `json:"genres"`
+	Directors   []string `json:"directors"`
+	Actors      []string `json:"actors"`
+	Overview    string   `json:"overview"`
+	SourceUrl   string   `json:"source_url"`
+	Description string   `json:"description"`
+	PosterUrl   string   `json:"poster_url"`
+	Rating      float64  `json:"rating"`
+	VoteCount   int32    `json:"vote_count"`
+	Popularity  float64  `json:"popularity"`
+	Runtime     int32    `json:"runtime"`
 }
