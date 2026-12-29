@@ -66,7 +66,7 @@ export function useAsk() {
       pageController.current = controller
       setLoadingPage(page)
       try {
-        setMovies(await searchMovies(asked, page, controller.signal))
+        setMovies(await searchMovies({ query: asked, page }, controller.signal))
         setLoadingPage(undefined)
       } catch (error) {
         if (isAbortError(error)) return

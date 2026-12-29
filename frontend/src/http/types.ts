@@ -31,3 +31,18 @@ export type AskResponse = {
   sources: ApiMovie[]
   movies: MoviesPage
 }
+
+// Filtros opcionais da busca; ausente ou 0 significa "sem filtro".
+export type SearchFilters = {
+  genre?: string
+  from?: number
+  to?: number
+  person?: string
+  minRating?: number
+}
+
+export type SearchParams = SearchFilters & {
+  query: string
+  page?: number
+  limit?: number
+}

@@ -1,9 +1,10 @@
-import { Navigate, createBrowserRouter } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 
 import { AskRoute } from '@/pages/ask-route'
+import { SearchRoute } from '@/pages/search-route'
 
-// Rotas do app. Por enquanto só existe /perguntar; a raiz redireciona para ela.
+// Rotas do app: "/" é a busca e "/perguntar" é o RAG.
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/perguntar" replace /> },
+  { path: '/', element: <SearchRoute /> },
   { path: '/perguntar', element: <AskRoute /> },
 ])

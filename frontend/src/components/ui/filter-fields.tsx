@@ -104,7 +104,8 @@ export function NumberField({
           min={min === -Infinity ? undefined : min}
           max={max === Infinity ? undefined : max}
           step={step}
-          onChange={(e) => onChange(clamp(Number(e.target.value)))}
+          onChange={(e) => onChange(Number(e.target.value))}
+          onBlur={() => onChange(clamp(value))}
           className="h-full min-w-0 flex-1 appearance-none bg-transparent text-center font-heading outline-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         <button

@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 import { MovieCard, MovieCardSkeleton, Pagination, gutter } from '@/components/ui'
 
-import { toMovieCard } from './mappers'
+import { toMovieCard } from '@/components/movie-card-data'
 import type { MoviesPage } from './types'
 
 type RelatedMoviesProps = {

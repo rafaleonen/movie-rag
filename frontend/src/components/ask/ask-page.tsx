@@ -8,6 +8,7 @@ import {
   Footer,
   Header,
   SearchState,
+  SuggestionList,
   formatDecimal,
   gutter,
 } from '@/components/ui'
@@ -19,7 +20,6 @@ import { QuestionForm } from './question-form'
 import { ReadingAnswer } from './reading-answer'
 import { RelatedMovies } from './related-movies'
 import { SourcesPanel } from './sources-panel'
-import { Suggestions } from './suggestions'
 import type { ApiMovie, AskStatus, MoviesPage } from './types'
 
 export type AskPageProps = {
@@ -89,7 +89,11 @@ export function AskPage({
               />
 
               {status === 'idle' && (
-                <Suggestions questions={suggestions} onPick={onQuestionChange} />
+                <SuggestionList
+                  label="EXPERIMENTE PERGUNTAR"
+                  items={suggestions}
+                  onPick={onQuestionChange}
+                />
               )}
 
               {status === 'loading' && <ReadingAnswer question={askedQuestion} />}

@@ -75,3 +75,35 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
     </nav>
   )
 }
+
+// Versão do mobile: anterior, "Página X de Y" e próxima, cada seta com 48px de toque.
+export function PaginationCompact({ page, totalPages, onPageChange }: PaginationProps) {
+  const first = page <= 1
+  const last = page >= totalPages
+  const arrow = 'flex size-12 items-center justify-center rounded-sm border'
+  return (
+    <nav aria-label="Paginação" className="flex w-full items-center justify-between">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        disabled={first}
+        onClick={() => onPageChange(page - 1)}
+        className={`${arrow} ${first ? 'cursor-not-allowed border-line text-ink-disabled' : 'border-line-strong text-ink'}`}
+      >
+        <ChevronLeft className="size-[18px]" />
+      </button>
+      <span className="text-body">
+        Página {page} de {totalPages}
+      </span>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        disabled={last}
+        onClick={() => onPageChange(page + 1)}
+        className={`${arrow} ${last ? 'cursor-not-allowed border-line text-ink-disabled' : 'border-line-strong text-ink'}`}
+      >
+        <ChevronRight className="size-[18px]" />
+      </button>
+    </nav>
+  )
+}
