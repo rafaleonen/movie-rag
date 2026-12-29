@@ -1,0 +1,64 @@
+@import '@fontsource/archivo-black';
+@import '@fontsource/chivo/400.css';
+@import '@fontsource/chivo/700.css';
+@import '@fontsource/space-mono/400.css';
+@import 'tailwindcss';
+
+/*
+  Tokens do design (arquivo .pen). O Tailwind v4 gera as classes a partir
+  destas variáveis: --color-accent vira bg-accent, text-accent, border-accent...
+  "ink" é a cor de texto (text-ink, text-ink-secondary...) e "line" é a de borda.
+*/
+@theme {
+  --color-bg: #0b0d10;
+  --color-bg-deep: #050607;
+  --color-surface: #14171c;
+  --color-surface-raised: #1c2027;
+  --color-surface-hover: #252a33;
+  --color-line: #2b313b;
+  --color-line-strong: #6a7280;
+  --color-ink: #f3f1ec;
+  --color-ink-secondary: #b3b9c3;
+  --color-ink-tertiary: #8d94a0;
+  --color-ink-disabled: #5e6570;
+  --color-on-accent: #0b0d10;
+  --color-accent: #ffb627;
+  --color-accent-hover: #ffca5c;
+  --color-accent-soft: #ffb6271a;
+  --color-accent-glow: #ffb62759;
+  --color-danger: #ff8070;
+  --color-danger-soft: #ff80701a;
+  --color-skeleton: #1f242c;
+  --color-skeleton-shine: #2c323c;
+
+  --font-heading: 'Archivo Black', sans-serif;
+  --font-body: 'Chivo', system-ui, sans-serif;
+  --font-caption: 'Space Mono', ui-monospace, monospace;
+
+  --text-caption: 12px;
+  --text-sm: 14px;
+  --text-body: 16px;
+  --text-lg: 20px;
+  --text-h3: 24px;
+  --text-h2: 32px;
+  --text-h1: 56px;
+
+  --radius-sm: 4px;
+  --radius-lg: 8px;
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-body text-body text-ink antialiased;
+  }
+}
