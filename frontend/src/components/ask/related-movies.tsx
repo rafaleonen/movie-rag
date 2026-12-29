@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 import { MovieCard, MovieCardSkeleton, Pagination, gutter } from '@/components/ui'
 
-import { toMovieCard } from '@/components/movie-card-data'
+import { toMovieCard, type ResultContext } from '@/components/movie-card-data'
 import type { MoviesPage } from './types'
 
 type RelatedMoviesProps = {
@@ -46,12 +46,15 @@ export function RelatedMovies({ movies, loading, loadingPage, onPageChange }: Re
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {loading
           ? Array.from({ length: limit }, (_, i) => <MovieCardSkeleton key={i} layout="compact" />)
-          : results.map((movie) => (
+          : results.map((movie, i) => (
               <MovieCard
                 key={movie.id}
                 movie={toMovieCard(movie)}
                 layout="compact"
                 href={`/movies/${movie.id}`}
+                linkState={
+                  { position: from + i, total, similarity: movie.similarity } satisfies ResultContext
+                }
               />
             ))}
       </div>

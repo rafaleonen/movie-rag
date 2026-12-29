@@ -24,6 +24,4 @@ dist-ssr
 *.sw?
 
 .env
-data/*.csv
-data/*.jsonl
 node_modules/

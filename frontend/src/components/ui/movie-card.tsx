@@ -1,4 +1,5 @@
 import { ArrowUpRight, Film } from 'lucide-react'
+import { Link } from 'react-router'
 import { tv } from 'tailwind-variants'
 
 import { GenreTag } from './genre-tag'
@@ -50,11 +51,13 @@ type MovieCardProps = {
   movie: MovieCardData
   layout?: 'default' | 'compact'
   href: string
+  // Dados extras entregues à página de destino (ex.: posição na lista).
+  linkState?: unknown
 }
 
 // Card de filme: perfuração à esquerda, pôster 2:3 e a história em até 3 linhas.
 // O card inteiro é um link para os detalhes do filme.
-export function MovieCard({ movie, layout = 'default', href }: MovieCardProps) {
+export function MovieCard({ movie, layout = 'default', href, linkState }: MovieCardProps) {
   const s = card({ layout })
   const compact = layout === 'compact'
 
@@ -93,7 +96,7 @@ export function MovieCard({ movie, layout = 'default', href }: MovieCardProps) {
 
   if (compact) {
     return (
-      <a href={href} className={s.root()}>
+      <Link to={href} state={linkState} className={s.root()}>
         <div className="flex">
           <Sprockets />
           {poster}
@@ -110,12 +113,12 @@ export function MovieCard({ movie, layout = 'default', href }: MovieCardProps) {
           <Rating value={movie.rating} />
           <ArrowUpRight className={s.arrow()} />
         </div>
-      </a>
+      </Link>
     )
   }
 
   return (
-    <a href={href} className={s.root()}>
+    <Link to={href} state={linkState} className={s.root()}>
       <Sprockets />
       {poster}
       <div className={s.info()}>
@@ -132,6 +135,6 @@ export function MovieCard({ movie, layout = 'default', href }: MovieCardProps) {
           <ArrowUpRight className={s.arrow()} />
         </div>
       </div>
-    </a>
+    </Link>
   )
 }

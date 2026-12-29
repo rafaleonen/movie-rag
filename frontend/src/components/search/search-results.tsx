@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 
-import { toMovieCard } from '@/components/movie-card-data'
+import { toMovieCard, type ResultContext } from '@/components/movie-card-data'
 import {
   MovieCard,
   MovieCardSkeleton,
@@ -71,12 +71,15 @@ export function SearchResults({ query, data, loadingPage, onPageChange }: Search
                 <MovieCardSkeleton layout="compact" />
               </div>
             ))
-          : results.map((movie) => (
+          : results.map((movie, i) => (
               <MovieCard
                 key={movie.id}
                 movie={toMovieCard(movie)}
                 layout="compact"
                 href={`/movies/${movie.id}`}
+                linkState={
+                  { position: from + i, total, similarity: movie.similarity } satisfies ResultContext
+                }
               />
             ))}
       </div>

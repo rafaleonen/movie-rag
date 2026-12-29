@@ -15,3 +15,7 @@ export function toMovieCard(movie: ApiMovie): MovieCardData {
     posterUrl: movie.poster_url || null,
   }
 }
+
+// Onde o filme estava na lista de onde o usuário veio. A página de detalhes mostra
+// "Resultado 9 de 50 · similaridade 0,41" com isso.
+export type ResultContext = { position: number; total: number; similarity: number }

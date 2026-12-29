@@ -13,7 +13,7 @@ import (
 
 // userAgent identifica o seu script. A Wikipédia pede isso de todo programa
 // e pode bloquear quem não se identifica. Troque pelo seu repositório.
-const userAgent = "movie-rag/0.1 (study project; https://github.com/seu-usuario/movie-rag)"
+const userAgent = "movie-rag/0.1 (study project; https://github.com/rafaleonen/movie-rag)"
 
 // client faz as chamadas HTTP e desiste depois de 90 segundos.
 var client = &http.Client{Timeout: 90 * time.Second}

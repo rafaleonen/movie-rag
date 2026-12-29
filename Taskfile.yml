@@ -7,10 +7,20 @@ tasks:
     desc: Start Postgres and Ollama
     cmd: docker compose up -d
 
+  # As tasks em "deps" rodam em paralelo, então um só comando sobe os dois.
   dev:
-    desc: Run the API
+    desc: Run the API and the frontend together
+    deps: [dev:api, dev:web]
+
+  dev:api:
+    desc: Run only the API
     dir: backend
     cmd: go run ./cmd/api
+
+  dev:web:
+    desc: Run only the frontend (Vite)
+    dir: frontend
+    cmd: pnpm dev
 
   db:migrate:
     desc: Apply the migrations

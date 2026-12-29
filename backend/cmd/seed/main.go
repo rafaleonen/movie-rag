@@ -16,70 +16,20 @@ import (
 
 	"github.com/rafaleonen/movie-rag/backend/internal/chunk"
 	"github.com/rafaleonen/movie-rag/backend/internal/db"
+	"github.com/rafaleonen/movie-rag/backend/internal/movie"
 	"github.com/rafaleonen/movie-rag/backend/internal/ollama"
 )
-
-// Movie tem os mesmos campos de cada linha do movies.jsonl.
-type Movie struct {
-	ExternalID string   `json:"external_id"`
-	Title      string   `json:"title"`
-	Year       int      `json:"year"`
-	Genres     []string `json:"genres"`
-	Overview   string   `json:"overview"`
-	Source     string   `json:"source"`
-}
-
-// Details tem os mesmos campos de cada linha do details.jsonl.
-type Details struct {
-	ExternalID  string   `json:"external_id"`
-	Directors   []string `json:"directors"`
-	Actors      []string `json:"actors"`
-	Description string   `json:"description"`
-	PosterURL   string   `json:"poster_url"`
-	Rating      float64  `json:"rating"`
-	VoteCount   int      `json:"vote_count"`
-	Popularity  float64  `json:"popularity"`
-	Runtime     int      `json:"runtime"`
-}
-
-// readDetails carrega o details.jsonl em um map, para achar cada filme pelo id.
-// Sem o arquivo, o seed funciona igual, só que sem os detalhes.
-func readDetails(path string) (map[string]Details, error) {
-	byID := map[string]Details{}
-	file, err := os.Open(path)
-	if os.IsNotExist(err) {
-		log.Printf("warning: %s not found, continuing without details", path)
-		return byID, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	decoder := json.NewDecoder(file)
-	for {
-		var d Details
-		err := decoder.Decode(&d)
-		if errors.Is(err, io.EOF) {
-			return byID, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		byID[d.ExternalID] = d
-	}
-}
 
 // buildCard cria um pedaço extra com título, ano, direção, elenco e gêneros.
 // O enredo não diz quem dirigiu o filme. Com a ficha virando vetor também,
 // a busca passa a entender pedidos como "ficção científica do Nolan".
-func buildCard(m Movie, d Details) string {
+func buildCard(m movie.Movie) string {
 	card := fmt.Sprintf("%s é um filme de %d.", m.Title, m.Year)
-	if len(d.Directors) > 0 {
-		card += " Direção: " + strings.Join(d.Directors, ", ") + "."
+	if len(m.Directors) > 0 {
+		card += " Direção: " + strings.Join(m.Directors, ", ") + "."
 	}
-	if len(d.Actors) > 0 {
-		card += " Elenco: " + strings.Join(d.Actors, ", ") + "."
+	if len(m.Actors) > 0 {
+		card += " Elenco: " + strings.Join(m.Actors, ", ") + "."
 	}
 	if len(m.Genres) > 0 {
 		card += " Gêneros: " + strings.Join(m.Genres, ", ") + "."
@@ -116,7 +66,7 @@ func embedChunks(title string, chunks []string) ([][]float32, error) {
 // save grava o filme e os pedaços em uma transação: ou grava tudo, ou nada.
 // Assim, um erro no meio nunca deixa um filme pela metade no banco.
 // O SQL de cada passo está em queries/movies.sql.
-func save(ctx context.Context, conn *pgx.Conn, m Movie, d Details, chunks []string, vectors [][]float32) error {
+func save(ctx context.Context, conn *pgx.Conn, m movie.Movie, chunks []string, vectors [][]float32) error {
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return err
@@ -134,15 +84,15 @@ func save(ctx context.Context, conn *pgx.Conn, m Movie, d Details, chunks []stri
 		Year:        int32(m.Year),
 		Genres:      orEmpty(m.Genres),
 		Overview:    m.Overview,
-		Directors:   orEmpty(d.Directors),
-		Actors:      orEmpty(d.Actors),
-		Description: d.Description,
-		PosterUrl:   d.PosterURL,
-		Rating:      d.Rating,
-		VoteCount:   int32(d.VoteCount),
-		Popularity:  d.Popularity,
-		Runtime:     int32(d.Runtime),
-		SourceUrl:   m.Source,
+		Directors:   orEmpty(m.Directors),
+		Actors:      orEmpty(m.Actors),
+		Description: m.Description,
+		PosterUrl:   m.PosterURL,
+		Rating:      m.Rating,
+		VoteCount:   int32(m.VoteCount),
+		Popularity:  m.Popularity,
+		Runtime:     int32(m.Runtime),
+		SourceUrl:   m.SourceURL,
 	})
 	if err != nil {
 		return err
@@ -167,7 +117,6 @@ func save(ctx context.Context, conn *pgx.Conn, m Movie, d Details, chunks []stri
 // main lê um filme por vez do arquivo: divide, gera os vetores e salva.
 func main() {
 	path := flag.String("movies", "../data/movies.jsonl", "file created by fetch")
-	detailsPath := flag.String("details", "../data/details.jsonl", "file created by details")
 	limit := flag.Int("limit", 0, "max movies (0 = all)")
 	size := flag.Int("size", 800, "max characters per chunk")
 	flag.Parse()
@@ -184,11 +133,6 @@ func main() {
 	}
 	defer conn.Close(ctx)
 
-	details, err := readDetails(*detailsPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-
 	file, err := os.Open(*path)
 	if err != nil {
 		log.Fatal(err)
@@ -198,7 +142,7 @@ func main() {
 	decoder := json.NewDecoder(file)
 	count, total := 0, 0
 	for *limit == 0 || count < *limit {
-		var m Movie
+		var m movie.Movie
 		err := decoder.Decode(&m)
 		if errors.Is(err, io.EOF) {
 			break // acabou o arquivo
@@ -208,13 +152,12 @@ func main() {
 		}
 
 		// A ficha é o pedaço 0; os pedaços do enredo vêm depois.
-		d := details[m.ExternalID]
-		chunks := append([]string{buildCard(m, d)}, chunk.Split(m.Overview, *size)...)
+		chunks := append([]string{buildCard(m)}, chunk.Split(m.Overview, *size)...)
 		vectors, err := embedChunks(m.Title, chunks)
 		if err != nil {
 			log.Fatalf("%s: %v", m.Title, err)
 		}
-		if err := save(ctx, conn, m, d, chunks, vectors); err != nil {
+		if err := save(ctx, conn, m, chunks, vectors); err != nil {
 			log.Fatalf("%s: %v", m.Title, err)
 		}
 

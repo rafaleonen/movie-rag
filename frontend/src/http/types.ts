@@ -46,3 +46,24 @@ export type SearchParams = SearchFilters & {
   page?: number
   limit?: number
 }
+
+// Filme completo de GET /api/movies/:id.
+export type MovieDetails = {
+  id: number
+  external_id: string
+  title: string
+  year: number
+  genres: string[]
+  directors: string[]
+  actors: string[]
+  // Sinopse curta do TMDB.
+  description: string
+  // Enredo completo da Wikipédia (revela o final).
+  overview: string
+  source_url: string
+  poster_url: string
+  rating: number
+  vote_count: number
+  popularity: number
+  runtime: number
+}
