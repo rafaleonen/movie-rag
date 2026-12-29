@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: movies
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD-SHELL", "pg_isready -U app -d movies"]
       interval: 5s
       timeout: 5s
       retries: 5

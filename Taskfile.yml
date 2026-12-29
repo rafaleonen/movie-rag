@@ -7,6 +7,13 @@ tasks:
     desc: Start Postgres and Ollama
     cmd: docker compose up -d
 
+  # O "compose down" remove só os containers. Quem encerra a máquina virtual
+  # do WSL (VmmemWSL) é o Docker Desktop, ao ser fechado.
+  down:
+    desc: Stop the containers
+    cmds:
+      - docker compose down
+
   # As tasks em "deps" rodam em paralelo, então um só comando sobe os dois.
   dev:
     desc: Run the API and the frontend together
