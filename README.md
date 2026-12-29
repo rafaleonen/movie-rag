@@ -1,7 +1,9 @@
 # Movie RAG
 
+## Ask Page
 <img width="1744" height="810" alt="image" src="https://github.com/user-attachments/assets/58088462-669c-4061-8c54-0da0292f2407" />
 
+## Search Page
 <img width="1756" height="813" alt="image" src="https://github.com/user-attachments/assets/0e167abd-d6a4-44d1-aa39-13c6240bb155" />
 
 
