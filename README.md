@@ -1,12 +1,5 @@
 # Movie RAG
 
-## Ask Page
-<img width="1744" height="810" alt="image" src="https://github.com/user-attachments/assets/58088462-669c-4061-8c54-0da0292f2407" />
-
-## Search Page
-<img width="1756" height="813" alt="image" src="https://github.com/user-attachments/assets/0e167abd-d6a4-44d1-aa39-13c6240bb155" />
-
-
 Busca de filmes em português pelo significado do texto, com perguntas respondidas por um modelo de IA que roda na própria máquina.
 
 > **Projeto de estudo.** O objetivo é aprender, na prática, **busca semântica** e **RAG** (_Retrieval-Augmented Generation_). Por isso, ele não usa frameworks de RAG: a divisão dos textos, a busca, o prompt e a chamada ao LLM estão escritos no próprio código. Não tem fins comerciais.
@@ -16,6 +9,12 @@ Com ele, dá para:
 - **buscar** um filme descrevendo a história, sem saber o título;
 - **perguntar** algo sobre os filmes e receber uma resposta com as fontes;
 - **ver os detalhes** de um filme, como enredo, elenco, nota e duração.
+
+## Ask Page
+<img width="1744" height="810" alt="image" src="https://github.com/user-attachments/assets/58088462-669c-4061-8c54-0da0292f2407" />
+
+## Search Page
+<img width="1756" height="813" alt="image" src="https://github.com/user-attachments/assets/0e167abd-d6a4-44d1-aa39-13c6240bb155" />
 
 ## Tecnologias
 
