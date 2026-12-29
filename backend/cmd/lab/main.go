@@ -5,7 +5,7 @@ import (
 	"log"
 	"math"
 
-	"github.com/rafaleonen/movie-rag/backend/internal/ollama/internal/ollama"
+	"github.com/rafaleonen/movie-rag/backend/internal/ollama"
 )
 
 // prefixo avisa ao embeddinggemma qual é a tarefa: comparar frases.

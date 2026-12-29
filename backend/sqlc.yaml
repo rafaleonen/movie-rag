@@ -1,0 +1,12 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations # lê as tabelas das migrations do tern
+    queries: queries # onde você escreve o SQL
+    gen:
+      go:
+        package: db
+        out: internal/db # código gerado: não edite à mão
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_empty_slices: true
