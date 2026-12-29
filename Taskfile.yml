@@ -1,0 +1,10 @@
+version: "3"
+dotenv: [".env"]
+
+tasks:
+  db:new:
+    cmd: tern new -m backend/migrations {{.CLI_ARGS}}
+  db:migrate:
+    cmd: tern migrate -m backend/migrations -c ./backend/migrations/tern.conf
+  db:rollback:
+    cmd: tern migrate -m backend/migrations -c ./backend/migrations/tern.conf -d -1
